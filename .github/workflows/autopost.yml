@@ -1,0 +1,39 @@
+name: IQuicker auto-post
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # every 20 minutes (GitHub may start it a few minutes late)
+  workflow_dispatch:          # "Run workflow" button for a manual test
+
+permissions:
+  contents: write             # lets the robot save posted.json and inbox.md
+
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publish due Reels and Stories
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          STORIES: ${{ vars.STORIES }}
+          DRY_RUN: ${{ vars.DRY_RUN }}
+        run: python autopost/post.py
+      - name: Refresh the comments inbox
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python autopost/comments.py
+      - name: Save the log
+        run: |
+          git config user.name "iquicker-bot"
+          git config user.email "iquicker-bot@users.noreply.github.com"
+          git add posted.json inbox.md 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Auto-post log update" && git push)
