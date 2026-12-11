@@ -15,9 +15,13 @@ This repository posts the IQuicker Reels and Stories to **@iquicker.app** automa
 Only you can do these steps, because they need your Instagram and Meta sign-ins.
 
 1. **Make @iquicker.app a Business account.** In Instagram: Settings → Account type and tools → Switch to professional account → **Business**. (A Creator account can post Reels through the API, but not Stories.)
-2. **Create a Meta app.** Go to developers.facebook.com → My Apps → Create app. Pick the Instagram use case, then open **Instagram API setup with Instagram login**.
-3. **Connect the account.** In that setup page, add @iquicker.app. If Meta asks, add it under App roles as an Instagram tester and accept the invite in Instagram (Settings → Apps and websites).
-4. **Generate the token.** Click **Generate token** next to @iquicker.app. Make sure it has `instagram_business_basic`, `instagram_business_content_publish` and `instagram_business_manage_comments`. Copy the token.
+2. **Have a business portfolio.** Meta only shows the setup page to apps owned by a business portfolio. If you don't have one, create it free at business.facebook.com (it can be just "IQuicker").
+3. **Create a Meta app.** At developers.facebook.com → My Apps → **Create app**. Pick the use case **Manage messaging & content on Instagram**, and connect the app to your business portfolio when asked.
+4. **Generate the token.** In the app: **Use cases** → Manage messaging & content on Instagram → **Customize** → **API setup with Unified login**.
+   - Click **Create new configuration**, then **Use this configuration**. Under **Edit permissions**, make sure `instagram_content_publish` and `instagram_manage_comments` are on. If it asks for a **Redirect URL**, use the web address of your IQuicker privacy policy page (any https page you own works) and click **Save**.
+   - Click **Add account** and invite @iquicker.app as an **Instagram Tester**. Accept it in Instagram on the web: Settings → Website permissions → Apps and websites → **Tester Invites**.
+   - Click **Generate token**, log in, and copy the token right away: Meta shows it only once.
+   (Older apps that still show **API setup with Instagram login** also work: generate the token there instead.)
 5. **Give the token to GitHub.** In this repository: Settings → Secrets and variables → Actions → **New repository secret**. Name: `IG_TOKEN`. Paste the token. Never put the token in a file.
 6. **Test safely first.** Settings → Secrets and variables → Actions → Variables → New variable `DRY_RUN` = `1`. Then Actions → IQuicker auto-post → **Run workflow**. The log shows what it *would* post. When it looks right, delete `DRY_RUN`.
 
@@ -25,7 +29,7 @@ That's it: from then on it posts on its own.
 
 ## Good to know
 
-- **Token renewal:** the token lasts about 60 days. Generate a new one before it expires and replace the `IG_TOKEN` secret.
+- **Token renewal:** whether the token expires depends on the configuration (the dashboard shows it). If it expires, generate a new one and replace the `IG_TOKEN` secret.
 - **Stories:** the API can post the video as a Story, but it can't add link, poll or quiz stickers. Add those by hand if you want them. To turn Stories off, add the variable `STORIES` = `0`.
 - **Missed posts:** if a post is more than 20 hours late (for example, before the token was added), it is skipped and marked `missed` in `posted.json`, so old Christmas posts never go out in January.
 - **Changing the plan:** edit `schedule.json` on GitHub. Each entry has `publish_at` (with the `-04:00` Puerto Rico offset), `type` (`REELS` or `STORIES`), `video` and `caption`. To add a video, upload it to `videos/` first.

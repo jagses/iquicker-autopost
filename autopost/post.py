@@ -1,8 +1,9 @@
 """IQuicker auto-poster: publishes due Reels and Stories from schedule.json through the official Instagram API.
 
 Runs in GitHub Actions. Needs one repository secret:
-  IG_TOKEN  - Instagram User access token (Business Login for Instagram) with
-              instagram_business_basic + instagram_business_content_publish.
+  IG_TOKEN  - access token for @iquicker.app. Works with both Meta setups:
+              * new apps, "API setup with Unified login" (graph.facebook.com), and
+              * older apps, "API setup with Instagram login" (graph.instagram.com).
 Optional repository variables:
   STORIES   - "0" to skip Story posts (Stories need an Instagram *Business* account).
   DRY_RUN   - "1" to only print what would be posted.
@@ -11,8 +12,10 @@ Optional repository variables:
 import datetime as dt
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
-API = os.environ.get("IG_API", "v25.0")
-HOST = f"https://graph.instagram.com/{API}"
+API = os.environ.get("IG_API", "v26.0")
+FB_HOST = f"https://graph.facebook.com/{API}"
+IG_HOST = f"https://graph.instagram.com/{API}"
+HOST = FB_HOST
 TOKEN = os.environ.get("IG_TOKEN", "").strip()
 REPO = os.environ.get("GITHUB_REPOSITORY", "jagses/iquicker-autopost")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
@@ -40,6 +43,25 @@ def call(method, path, params=None):
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
         raise RuntimeError(f"{method} {path} -> HTTP {e.code}: {body}") from None
+
+
+def account():
+    """Find the Instagram account the token is for, and which Meta host to use."""
+    global HOST
+    try:
+        HOST = FB_HOST  # Unified login (new apps)
+        data = call("GET", "me/assigned_instagram_accounts").get("data") or []
+        if data:
+            ig_id = data[0]["id"]; name = data[0].get("username", "")
+            if not name:
+                try: name = call("GET", ig_id, {"fields": "username"}).get("username", "")
+                except RuntimeError: pass
+            return ig_id, name
+    except RuntimeError as e:
+        print(f"(Unified login lookup did not work, trying Instagram login: {str(e)[:160]})")
+    HOST = IG_HOST  # Instagram login (older apps)
+    me = call("GET", "me", {"fields": "user_id,username"})
+    return me.get("user_id") or me.get("id"), me.get("username", "")
 
 
 def publish(item, ig_id):
@@ -89,9 +111,8 @@ def main():
         print("Nothing due right now.")
     ig_id = None
     if due and not DRY:
-        me = call("GET", "me", {"fields": "user_id,username"})
-        ig_id = me.get("user_id") or me.get("id")
-        print(f"Posting as @{me.get('username')} ({ig_id})")
+        ig_id, name = account()
+        print(f"Posting as @{name} ({ig_id}) via {HOST}")
     for it in due[:MAX_PER_RUN]:
         if DRY:
             print(f"[dry run] would post {it['type']}: {it['title']} ({it['video']})")

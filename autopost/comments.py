@@ -1,6 +1,6 @@
 """Builds inbox.md: recent comments on @iquicker.app that we have not answered yet, each with a friendly suggested reply.
 It never posts replies by itself: you read inbox.md, tweak the reply, and answer in Instagram.
-Needs the IG_TOKEN secret with the instagram_business_manage_comments permission."""
+Needs the IG_TOKEN secret with the comments permission (instagram_manage_comments or instagram_business_manage_comments)."""
 import datetime as dt
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,8 +44,7 @@ def kind(t):
 def main():
     if not P.TOKEN:
         print("No IG_TOKEN secret yet; skipping comments."); return
-    me = P.call("GET", "me", {"fields": "user_id,username"})
-    ig_id, me_name = me.get("user_id") or me.get("id"), me.get("username", "")
+    ig_id, me_name = P.account()
     media = P.call("GET", f"{ig_id}/media", {"fields": "id,caption,permalink,timestamp", "limit": "12"}).get("data", [])
     out = [f"# Comments inbox · updated {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC", "",
            "Unanswered comments on the latest posts, with a suggested reply. Edit if you like, then reply in Instagram.", ""]
